@@ -7,8 +7,8 @@ terraform {
       version = ">= 5.95.0"
     }
     kubectl = {
-      source  = "gavinbunney/kubectl"
-      version = ">= 1.7.0"
+      source  = "alekc/kubectl"
+      version = ">= 2.0.0"
     }
     helm = {
       source  = "hashicorp/helm"
