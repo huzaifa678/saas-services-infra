@@ -97,7 +97,7 @@ resource "aws_vpc_security_group_ingress_rule" "node_to_node_all" {
 # aws-load-balancer-type=external + nlb-target-type=instance.
 resource "aws_vpc_security_group_ingress_rule" "nlb_nodeports" {
   security_group_id = aws_security_group.eks_nodes.id
-  description       = "Internet-facing gateway NLBs -> pinned gateway NodePorts (instance targets)"
+  description       = "Internet-facing gateway NLBs to pinned gateway NodePorts (instance targets)"
   cidr_ipv4         = var.vpc_cidr
   from_port         = var.gateway_nodeport_min
   to_port           = var.gateway_nodeport_max
