@@ -125,6 +125,11 @@ module "runner" {
 
   kms_key_arn = aws_kms_key.runner.arn
   tags        = local.tags
+
+  # Don't launch the instance until the runner VPC's NAT gateway and private
+  # default route exist, so cloud-init has working egress on first boot. The
+  # user-data also waits/retries, but this closes the Terraform-graph race.
+  depends_on = [module.vpc]
 }
 
 # ── Peering to the application VPC (private EKS API reachability) ─────────────
