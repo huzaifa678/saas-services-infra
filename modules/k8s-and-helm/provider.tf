@@ -17,37 +17,12 @@ terraform {
   }
 }
 
-provider "kubectl" {
-  host                   = var.cluster_endpoint
-  cluster_ca_certificate = base64decode(var.cluster_ca)
-
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", var.cluster_name]
-  }
-}
-
-provider "kubernetes" {
-  alias                  = "eks"
-  host                   = var.cluster_endpoint
-  cluster_ca_certificate = base64decode(var.cluster_ca)
-
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", var.cluster_name]
-  }
-}
-
-provider "helm" {
-  kubernetes = {
-    host                   = var.cluster_endpoint
-    cluster_ca_certificate = base64decode(var.cluster_ca)
-    exec = {
-      api_version = "client.authentication.k8s.io/v1beta1"
-      command     = "aws"
-      args        = ["eks", "get-token", "--cluster-name", var.cluster_name]
-    }
-  }
-}
+# This module deliberately does NOT configure the kubectl/kubernetes/helm
+# providers. It inherits the default (unaliased) provider configurations from
+# the calling root (layers/50-addons-helm), which set the cluster endpoint, CA,
+# and the `aws eks get-token` exec auth -- and, critically, `load_config_file =
+# false` on the gavinbunney/kubectl provider. Re-declaring the providers here
+# would shadow the root's config for this module's resources; without
+# load_config_file=false the kubectl provider falls back to a local kubeconfig
+# and every kubectl_manifest read fails with a 401 ("the server has asked for
+# the client to provide credentials"). Keep provider config in the root only.

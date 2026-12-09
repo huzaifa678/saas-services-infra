@@ -5,17 +5,9 @@ variable "environment" {
   type        = string
 }
 
-variable "cluster_name" {
-  type = string
-}
-
-variable "cluster_endpoint" {
-  type = string
-}
-
-variable "cluster_ca" {
-  type = string
-}
+# cluster_name / cluster_endpoint / cluster_ca are intentionally absent: this
+# module configures no providers of its own (see provider.tf), so it has no use
+# for the cluster connection details. The calling root configures the providers.
 
 variable "eks_node_group" {
   type = any

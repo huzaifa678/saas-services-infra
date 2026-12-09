@@ -35,8 +35,10 @@ module "guardrails" {
   observability               = var.observability
 }
 
-# The cluster-facing providers are configured here, at the root, because
-# modules/k8s-and-helm does not re-declare them.
+# The cluster-facing providers are configured here, at the root, and ONLY here:
+# modules/k8s-and-helm inherits these default (unaliased) configs and must not
+# re-declare them. A provider block in that module would shadow these for its
+# resources, and without `load_config_file = false` the kubectl provider 401s.
 provider "kubectl" {
   host                   = var.cluster_endpoint
   cluster_ca_certificate = base64decode(var.cluster_ca)
@@ -76,11 +78,8 @@ provider "helm" {
 module "k8s" {
   source = "../../modules/k8s-and-helm"
 
-  environment      = var.environment
-  cluster_name     = var.cluster_name
-  cluster_endpoint = var.cluster_endpoint
-  cluster_ca       = var.cluster_ca
-  eks_node_group   = var.eks_node_group
+  environment    = var.environment
+  eks_node_group = var.eks_node_group
 
   auth_provider        = var.auth_provider
   keycloak_db_endpoint = var.keycloak_db_endpoint
