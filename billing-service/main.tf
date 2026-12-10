@@ -14,11 +14,15 @@ resource "aws_secretsmanager_secret" "billing_service" {
 resource "aws_secretsmanager_secret_version" "billing_service" {
   secret_id = aws_secretsmanager_secret.billing_service.id
   secret_string = jsonencode({
-    SPRING_DATASOURCE_URL          = "jdbc:postgresql://${local.db.endpoint}/${local.db.db_name}"
-    SPRING_DATASOURCE_USERNAME     = local.db.username
-    SPRING_DATASOURCE_PASSWORD     = local.db.password
-    SPRING_DATA_REDIS_HOST         = var.redis_endpoint
-    SPRING_DATA_REDIS_PORT         = "6379"
+    SPRING_DATASOURCE_URL      = "jdbc:postgresql://${local.db.endpoint}/${local.db.db_name}"
+    SPRING_DATASOURCE_USERNAME = local.db.username
+    SPRING_DATASOURCE_PASSWORD = local.db.password
+    SPRING_DATA_REDIS_HOST     = var.redis_endpoint
+    SPRING_DATA_REDIS_PORT     = "6379"
+    # ElastiCache saas-redis has TransitEncryptionEnabled=true (TLS-only), so a plaintext
+    # connection on 6379 hangs the lettuce handshake ("Connection initialization timed
+    # out"). Enable client TLS. AuthTokenEnabled=false, so no password is needed.
+    SPRING_DATA_REDIS_SSL_ENABLED  = "true"
     SPRING_KAFKA_BOOTSTRAP_SERVERS = var.kafka_bootstrap_brokers
     # MSK SASL/IAM: the pod authenticates with its Pod Identity role (module
     # msk_client_identity["billing-service"] in 20-data). No secret material —

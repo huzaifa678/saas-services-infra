@@ -17,7 +17,13 @@ resource "aws_secretsmanager_secret" "agent_service" {
 resource "aws_secretsmanager_secret_version" "agent_service" {
   secret_id = aws_secretsmanager_secret.agent_service.id
   secret_string = jsonencode({
-    SPRING_DATASOURCE_URL          = "jdbc:postgresql://${local.db.endpoint}/${local.db.db_name}"
+    # RDS enforces TLS (rds.force_ssl=1); without sslmode the connection is rejected
+    # ("no pg_hba.conf entry ... no encryption"). require = encrypt, no CA verification.
+    # The pgvector long-term-memory store (LangChain4jConfig#embeddingStore) reuses this
+    # same Spring DataSource — same RDS database (the agent changelog enables the
+    # pgvector extension there) and the same ?sslmode=require, so no separate
+    # AGENT_VECTOR_* connection settings are needed.
+    SPRING_DATASOURCE_URL          = "jdbc:postgresql://${local.db.endpoint}/${local.db.db_name}?sslmode=require"
     SPRING_DATASOURCE_USERNAME     = local.db.username
     SPRING_DATASOURCE_PASSWORD     = local.db.password
     SPRING_KAFKA_BOOTSTRAP_SERVERS = var.kafka_bootstrap_brokers

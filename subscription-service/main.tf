@@ -15,7 +15,10 @@ resource "aws_secretsmanager_secret_version" "subscription_service" {
     POSTGRES_USER     = local.db.username
     POSTGRES_PASSWORD = local.db.password
     POSTGRES_DB       = local.db.db_name
-    KAFKA_BROKER      = var.kafka_bootstrap_brokers
+    # RDS enforces TLS (rds.force_ssl=1); the TypeORM DataSource reads this and connects
+    # with ssl. Without it: "no pg_hba.conf entry ... no encryption".
+    POSTGRES_SSL = "true"
+    KAFKA_BROKER = var.kafka_bootstrap_brokers
     # MSK SASL/IAM: the pod authenticates with its Pod Identity role (module
     # msk_client_identity["subscription-service"] in 20-data). No secret material.
     KAFKA_SECURITY_PROTOCOL                  = "SASL_SSL"
