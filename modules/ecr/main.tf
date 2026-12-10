@@ -55,12 +55,16 @@ resource "aws_ecr_lifecycle_policy" "this" {
       },
       {
         rulePriority = 2
-        description  = "Keep only the most recent ${var.max_image_count} tagged images"
+        description  = "Keep only the most recent ${var.max_image_count} images"
         selection = {
-          tagStatus     = "tagged"
-          tagPrefixList = var.tag_prefixes
-          countType     = "imageCountMoreThan"
-          countNumber   = var.max_image_count
+          # Prefix-independent retention. A tagPrefixList only expires images whose
+          # tag starts with one of a fixed set of prefixes, so a multi-variant scheme
+          # (e.g. usage-service pushes api-sha-*, consumer-sha-*, embed-sha-*) matched
+          # nothing and never expired — the repo grew without bound. "any" counts every
+          # image, so the newest max_image_count are kept whatever the tag looks like.
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = var.max_image_count
         }
         action = { type = "expire" }
       },

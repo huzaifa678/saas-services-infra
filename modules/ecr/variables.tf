@@ -44,12 +44,6 @@ variable "untagged_expire_days" {
   default     = 3
 }
 
-variable "tag_prefixes" {
-  description = "Tag prefixes the retention rule applies to (env tags + content digests)."
-  type        = list(string)
-  default     = ["dev", "test", "prod", "sha-", "v"]
-}
-
 variable "force_delete" {
   description = "Allow terraform destroy to delete a repository that still holds images. Keep false in prod."
   type        = bool
