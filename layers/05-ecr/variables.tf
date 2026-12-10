@@ -39,6 +39,14 @@ variable "bootstrap_images_environment" {
   ]
 }
 
+variable "e2e_runner" {
+  description = "E2E image name - singular ECR repository."
+  type        = list(string)
+  default = [
+    "saas-e2e"
+  ]
+}
+
 variable "functions" {
   description = <<-EOT
     Crossplane composition function package names — one ECR repository is created
