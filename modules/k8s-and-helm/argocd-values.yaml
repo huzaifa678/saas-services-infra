@@ -78,6 +78,28 @@ configs:
       end
       return { status = "Progressing", message = "Waiting for ExternalSecret to sync" }
 
+    # Break the GatewayClass <-> controller chicken-and-egg on a fresh bring-up. A
+    # GatewayClass only goes Accepted=True once its NGINX Gateway Fabric controller is
+    # running, but Argo CD's default health for a GatewayClass reports Progressing until
+    # Accepted -- so if the sync wedges (e.g. a transient controller failure, or a stuck
+    # operation that left the controller ServiceAccount unapplied), Argo CD blocks the
+    # whole app "waiting for healthy state of GatewayClass/nginx" and selfHeal cannot
+    # re-apply the missing resources. Treat a not-yet-Accepted class as Healthy (the
+    # controller Deployment's own health is the real gate, so a genuinely-down controller
+    # is still caught), and only Degraded on an explicit rejection.
+    resource.customizations.health.gateway.networking.k8s.io_GatewayClass: |
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Accepted" and c.status == "True" then
+            return { status = "Healthy", message = c.reason or "Accepted" }
+          end
+          if c.type == "Accepted" and c.status == "False" then
+            return { status = "Degraded", message = c.message or "GatewayClass not accepted" }
+          end
+        end
+      end
+      return { status = "Healthy", message = "GatewayClass applied; controller will accept it" }
+
   rbac:
     policy.default: role:readonly
     policy.csv: |
