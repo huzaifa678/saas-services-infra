@@ -59,7 +59,8 @@ module "eks" {
   cluster_endpoint_public_access       = var.enable_public_access
   cluster_endpoint_public_access_cidrs = var.endpoint_public_access_cidrs
 
-  cluster_enabled_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  # disabled because of accumulating cost and exceeding free-tier usage.
+  cluster_enabled_log_types = []
 
   # Envelope-encrypt secrets with the shared CMK from 00-network (the module does
   # not create its own key).
