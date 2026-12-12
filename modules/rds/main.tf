@@ -78,6 +78,11 @@ module "db" {
 
 # Custom secret preserved from the previous implementation: service roots parse
 # {username,password,endpoint,db_name} out of it, so its shape must not change.
+# `endpoint` is the host ONLY (no :port): Crossplane provider-sql's
+# PostgreSQLConnectionSecret treats this field as the hostname and appends the
+# port itself, so a host:port value makes it resolve "host:5432" as a DNS name
+# and fail. Service URL consumers default to 5432 (the RDS port) when the port
+# is absent, so host-only works for them too.
 resource "aws_secretsmanager_secret" "db" {
   name                    = "${var.name}-secret"
   recovery_window_in_days = 7
@@ -91,7 +96,7 @@ resource "aws_secretsmanager_secret_version" "db" {
   secret_string = jsonencode({
     username = var.db_username
     password = local.password
-    endpoint = module.db.db_instance_endpoint
+    endpoint = split(":", module.db.db_instance_endpoint)[0]
     db_name  = var.db_name
   })
 }
