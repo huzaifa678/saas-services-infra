@@ -14,7 +14,10 @@ resource "aws_secretsmanager_secret" "usage_service" {
 resource "aws_secretsmanager_secret_version" "usage_service" {
   secret_id = aws_secretsmanager_secret.usage_service.id
   secret_string = jsonencode({
-    DATABASE_URL = "postgresql+psycopg2://${local.db.username}:${local.db.password}@${local.db.endpoint}/${local.db.db_name}"
+    # Password percent-encoded (# -> %23, & -> %26 — the only URL-unsafe chars
+    # modules/rds override_special can produce) so a generated password can't corrupt
+    # the URL.
+    DATABASE_URL = "postgresql+psycopg2://${local.db.username}:${replace(replace(local.db.password, "#", "%23"), "&", "%26")}@${local.db.endpoint}/${local.db.db_name}"
 
     KAFKA_BOOTSTRAP_SERVERS = var.kafka_bootstrap_brokers
 
