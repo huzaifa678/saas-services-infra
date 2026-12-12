@@ -209,6 +209,21 @@ module "vpc" {
   tags = { Name = "${var.cluster_name}-vpc" }
 }
 
+# ─── S3 Gateway VPC endpoint ────────────────────────────────────────────────
+# ECR image layers are served from S3, so without this every image pull (plus
+# Velero backups, Loki chunks and the flow-log bucket writes) egresses through
+# the NAT gateway and bills NatGateway-Bytes at $0.045/GB. A Gateway endpoint 
+# attaches to the private route tables, carries NO hourly charge and NO data-processing
+# charge, and keeps that S3 traffic off the NAT path entirely.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = module.vpc.vpc_id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = module.vpc.private_route_table_ids
+
+  tags = { Name = "${var.cluster_name}-s3-gateway" }
+}
+
 resource "terraform_data" "network_invariants" {
   input = var.environment
 
