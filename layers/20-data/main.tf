@@ -298,6 +298,43 @@ module "msk_client_identity" {
   tags             = local.tags
 }
 
+# ─────────────────────────────────────────────────────────────────────────────
+# ElastiCache data-plane access (IAM auth).
+#
+# The shared ElastiCache cluster uses RBAC with IAM-authenticated users: the
+# AppCache Crossplane composition provisions one ACL user per service, with the
+# userId equal to the service name. A pod authenticates by signing a short-lived
+# IAM token, which ElastiCache accepts only if the pod's role holds
+# elasticache:Connect on BOTH the replication group and that specific user.
+#
+# The permission is attached to the service's EXISTING Pod Identity role (created
+# by msk_client_identity) rather than a second association, because EKS Pod
+# Identity allows only one role per ServiceAccount. Keys must therefore be a
+# subset of local.kafka_clients.
+locals {
+  elasticache_clients = toset(["billing-service"])
+}
+
+resource "aws_iam_role_policy" "elasticache_connect" {
+  for_each = local.elasticache_clients
+
+  name = "elasticache-connect"
+  role = module.msk_client_identity[each.value].role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid    = "ElastiCacheConnect"
+      Effect = "Allow"
+      Action = "elasticache:Connect"
+      Resource = [
+        "arn:aws:elasticache:${var.region}:${data.aws_caller_identity.current.account_id}:replicationgroup:${module.elasticache.replication_group_id}",
+        "arn:aws:elasticache:${var.region}:${data.aws_caller_identity.current.account_id}:user:${each.value}",
+      ]
+    }]
+  })
+}
+
 resource "terraform_data" "data_invariants" {
   input = var.environment
 
