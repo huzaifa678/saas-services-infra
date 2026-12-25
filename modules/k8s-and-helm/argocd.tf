@@ -7,14 +7,20 @@ resource "helm_release" "argocd" {
   timeout          = 600
   wait             = true
 
-  # Do NOT let the chart create its per-component NetworkPolicies. 
-  values = [yamlencode({
-    global = {
-      networkPolicy = {
-        create = false
+  values = [
+    # Apply the yaml file.
+    file("${path.module}/argocd-values.yaml"),
+
+    # Do NOT let the chart create its per-component NetworkPolicies. Listed last so it
+    # overrides the file; the file sets no global.networkPolicy, so this is additive.
+    yamlencode({
+      global = {
+        networkPolicy = {
+          create = false
+        }
       }
-    }
-  })]
+    }),
+  ]
 
   depends_on = [
     var.eks_node_group
