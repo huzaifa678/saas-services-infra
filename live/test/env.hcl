@@ -21,6 +21,8 @@ locals {
 
   sizing = {
     rds_instance_class = "db.t4g.micro"
+    eks_node_min_size     = 3
+    eks_node_desired_size = 4
   }
 
   ava = {
