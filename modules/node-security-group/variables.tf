@@ -42,7 +42,9 @@ variable "gateway_nodeport_min" {
 variable "gateway_nodeport_max" {
   description = "Highest NodePort pinned by the gateway LoadBalancer Services."
   type        = number
-  default     = 30107
+  # 30100-30107: infra gateways (argocd/keycloak/backstage/grafana).
+  # 30108-30109: the saas-chart api-gateway nginx-gateway-lb Service
+  default = 30109
 
   validation {
     condition     = var.gateway_nodeport_max >= 30000 && var.gateway_nodeport_max <= 32767
